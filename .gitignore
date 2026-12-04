@@ -1,3 +1,4 @@
 .env
 gold_499_cache.parquet
+gold_499_hourly_cache.parquet
 __pycache__/

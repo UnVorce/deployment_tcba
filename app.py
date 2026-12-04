@@ -173,13 +173,20 @@ def load_global_499_cities(force_refresh: bool = False) -> tuple[pd.DataFrame, l
         if b_resp.status_code != 200:
             return None
         df_part = pd.read_parquet(io.BytesIO(b_resp.content))
+        if df_part.empty:
+            return None
+        cols_l = {c.lower(): c for c in df_part.columns}
+        c_col = cols_l.get("city") or cols_l.get("cityname")
+        if c_col:
+            num_cols = df_part.select_dtypes(include="number").columns.tolist()
+            df_part = df_part.groupby(c_col, as_index=False)[num_cols].mean()
         m = re.search(r"Country=([^/]+)", rel_path)
         if m and "Country" not in df_part.columns:
             df_part["Country"] = unquote(m.group(1))
         return df_part
 
     frames = []
-    with ThreadPoolExecutor(max_workers=20) as pool:
+    with ThreadPoolExecutor(max_workers=6) as pool:
         futures = [pool.submit(_fetch_parquet, p) for p in city_parquets]
         for fut in as_completed(futures):
             res = fut.result()

@@ -1,3 +1,4 @@
+import gc
 import io
 import os
 import re
@@ -148,12 +149,14 @@ def load_gold_hourly(force_refresh: bool = False) -> pd.DataFrame:
         return df_part
 
     frames = []
-    with ThreadPoolExecutor(max_workers=6) as pool:
+    with ThreadPoolExecutor(max_workers=2) as pool:
         futures = [pool.submit(_fetch_parquet, p) for p in city_parquets]
-        for fut in as_completed(futures):
+        for idx, fut in enumerate(as_completed(futures)):
             res = fut.result()
             if res is not None and not res.empty:
                 frames.append(res)
+            if idx % 15 == 0:
+                gc.collect()
 
     if not frames:
         return pd.DataFrame()

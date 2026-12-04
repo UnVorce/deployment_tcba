@@ -104,23 +104,35 @@ def load_gold_hourly(force_refresh: bool = False) -> pd.DataFrame:
     session = requests.Session()
     session.headers.update({"Authorization": f"Bearer {token}", "x-ms-version": "2021-06-08"})
 
+    from email.utils import parsedate_to_datetime
+
     paths = []
     continuation = None
     while True:
-        list_url = f"https://{ADLS_ACCOUNT}.dfs.core.windows.net/lakehouse?resource=filesystem&directory=gold&recursive=true"
+        list_url = f"https://{ADLS_ACCOUNT}.dfs.core.windows.net/lakehouse?resource=filesystem&directory=gold/tomtom/traffic_city&recursive=true"
         if continuation:
             list_url += f"&continuation={continuation}"
         resp = session.get(list_url, timeout=30)
         if resp.status_code != 200:
             raise RuntimeError(f"ADLS list failed ({resp.status_code}): {resp.text[:300]}")
-        paths.extend(p["name"] for p in resp.json().get("paths", []) if not p.get("isDirectory"))
+        paths.extend(p for p in resp.json().get("paths", []) if not p.get("isDirectory"))
         continuation = resp.headers.get("x-ms-continuation")
         if not continuation:
             break
 
-    city_parquets = [p for p in paths if "traffic_city" in p.lower() and p.lower().endswith(".parquet") and "_delta_log" not in p.lower()]
-    if not city_parquets:
-        city_parquets = [p for p in paths if p.lower().endswith(".parquet") and "_delta_log" not in p.lower()]
+    # Pick only the latest Parquet file per Country= partition (avoids loading 10 historical Delta versions / 10GB RAM!)
+    latest_by_country: dict[str, tuple[float, str]] = {}
+    for p in paths:
+        name = p["name"]
+        if not name.lower().endswith(".parquet") or "_delta_log" in name.lower():
+            continue
+        m = re.search(r"Country=([^/]+)", name)
+        country_key = m.group(1) if m else name
+        ts = parsedate_to_datetime(p["lastModified"]).timestamp() if p.get("lastModified") else 0.0
+        if country_key not in latest_by_country or ts > latest_by_country[country_key][0]:
+            latest_by_country[country_key] = (ts, name)
+
+    city_parquets = [v[1] for v in latest_by_country.values()]
 
     def _fetch_parquet(rel_path: str) -> pd.DataFrame | None:
         blob_url = f"https://{ADLS_ACCOUNT}.blob.core.windows.net/lakehouse/{rel_path}"

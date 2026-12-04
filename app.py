@@ -94,9 +94,18 @@ ORDER BY kota, jam_wib;
 
 @st.cache_resource
 def _get_credential():
-    tenant_id = os.getenv("AZURE_TENANT_ID") or st.secrets.get("AZURE_TENANT_ID", None)
-    client_id = os.getenv("AZURE_CLIENT_ID") or st.secrets.get("AZURE_CLIENT_ID", None)
-    client_secret = os.getenv("AZURE_CLIENT_SECRET") or st.secrets.get("AZURE_CLIENT_SECRET", None)
+    def _get_cfg(key: str):
+        val = os.getenv(key)
+        if val:
+            return val
+        try:
+            return st.secrets[key]
+        except Exception:
+            return None
+
+    tenant_id = _get_cfg("AZURE_TENANT_ID")
+    client_id = _get_cfg("AZURE_CLIENT_ID")
+    client_secret = _get_cfg("AZURE_CLIENT_SECRET")
     if tenant_id and client_id and client_secret:
         return ClientSecretCredential(
             tenant_id=tenant_id,

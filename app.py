@@ -333,12 +333,38 @@ with tab3:
     st.markdown("### // AZURE FUNCTIONS REAL-TIME CLASSIFIER")
     with st.form("ml_form"):
         c1, c2, c3 = st.columns(3)
-        traffic_idx = c1.number_input("TrafficIndexLive", value=25.0)
-        jams_count = c2.number_input("JamsCount", value=12)
-        jams_delay = c3.number_input("JamsDelay", value=45.0)
+        avg_traffic_index_week_ago = c1.number_input("avg_traffic_index_week_ago", value=24.0)
+        avg_jams_count = c2.number_input("avg_jams_count", value=12.0)
+        avg_jams_delay = c3.number_input("avg_jams_delay", value=45.0)
+
+        avg_mins_delay = c1.number_input("avg_mins_delay", value=1.5)
+        avg_travel_time_live = c2.number_input("avg_travel_time_live", value=18.0)
+        avg_travel_time_historic = c3.number_input("avg_travel_time_historic", value=14.0)
+
+        total_observations = c1.number_input("total_observations", value=100)
+        lag_1 = c2.number_input("lag_1", value=25.0)
+        lag_2 = c3.number_input("lag_2", value=23.0)
+
+        lag_3 = c1.number_input("lag_3", value=22.0)
+        hour = c2.number_input("hour (0-23)", min_value=0, max_value=23, value=17)
+        day_of_week = c3.number_input("day_of_week (0-6)", min_value=0, max_value=6, value=2)
+
         submitted = st.form_submit_button("EXECUTE INFERENCE")
     if submitted:
-        payload = {"TrafficIndexLive": traffic_idx, "JamsCount": jams_count, "JamsDelay": jams_delay}
+        payload = {
+            "avg_traffic_index_week_ago": avg_traffic_index_week_ago,
+            "avg_jams_count": avg_jams_count,
+            "avg_jams_delay": avg_jams_delay,
+            "avg_mins_delay": avg_mins_delay,
+            "avg_travel_time_live": avg_travel_time_live,
+            "avg_travel_time_historic": avg_travel_time_historic,
+            "total_observations": total_observations,
+            "lag_1": lag_1,
+            "lag_2": lag_2,
+            "lag_3": lag_3,
+            "hour": hour,
+            "day_of_week": day_of_week,
+        }
         try:
             r = requests.post(f"{ML_API_BASE}/predict/classifier", json=payload, timeout=60)
             st.json(r.json())

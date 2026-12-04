@@ -8,7 +8,10 @@ import requests
 import pandas as pd
 import plotly.express as px
 import streamlit as st
-import pyodbc
+try:
+    import pyodbc
+except Exception:
+    pyodbc = None
 from dotenv import load_dotenv
 from azure.identity import ClientSecretCredential, InteractiveBrowserCredential
 
@@ -91,9 +94,9 @@ ORDER BY kota, jam_wib;
 
 @st.cache_resource
 def _get_credential():
-    tenant_id = os.getenv("AZURE_TENANT_ID")
-    client_id = os.getenv("AZURE_CLIENT_ID")
-    client_secret = os.getenv("AZURE_CLIENT_SECRET")
+    tenant_id = os.getenv("AZURE_TENANT_ID") or st.secrets.get("AZURE_TENANT_ID", None)
+    client_id = os.getenv("AZURE_CLIENT_ID") or st.secrets.get("AZURE_CLIENT_ID", None)
+    client_secret = os.getenv("AZURE_CLIENT_SECRET") or st.secrets.get("AZURE_CLIENT_SECRET", None)
     if tenant_id and client_id and client_secret:
         return ClientSecretCredential(
             tenant_id=tenant_id,
@@ -103,7 +106,9 @@ def _get_credential():
     return InteractiveBrowserCredential(tenant_id=TENANT_ID)
 
 
-def _get_sql_conn() -> pyodbc.Connection:
+def _get_sql_conn():
+    if pyodbc is None:
+        raise RuntimeError("pyodbc tidak tersedia di environment ini.")
     token = _get_credential().get_token("https://database.windows.net/.default").token
     token_bytes = token.encode("UTF-16-LE")
     token_struct = struct.pack(f"<I{len(token_bytes)}s", len(token_bytes), token_bytes)

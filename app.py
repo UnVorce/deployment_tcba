@@ -321,7 +321,10 @@ with tab2:
         metric_h = f2.selectbox("METRIK HEATMAP", [c for c in [idx_col, jams_col, delay_col] if c], index=0)
 
         dfh = df_raw[df_raw[city_col].isin(sel_cities)].copy() if sel_cities else df_raw[df_raw[city_col].isin(top5_default)].copy()
-        dfh["jam"] = dfh[hour_col].astype(int).map(lambda h: f"{h:02d}:00")
+        hr_series = pd.to_numeric(dfh[hour_col], errors="coerce")
+        if hr_series.max() > 23:
+            hr_series = pd.to_datetime(hr_series, unit="ms", errors="coerce").dt.hour
+        dfh["jam"] = hr_series.fillna(0).astype(int).map(lambda h: f"{h:02d}:00")
         dfh["rekomendasi_kebijakan"] = dfh[idx_col].apply(
             lambda v: "PADAT (>=28) // CONTRAFLOW & PEMBATASAN JAM SIBUK"
             if v >= 28

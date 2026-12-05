@@ -348,27 +348,27 @@ with tab2:
         st.info("Kolom `observation_hour` tidak tersedia pada dataset ini.")
 
 with tab3:
-    st.markdown("### // AZURE FUNCTIONS REAL-TIME CLASSIFIER")
-    st.caption("Cara pakai: isi 12 parameter fitur lalu lintas (atau gunakan nilai default), lalu klik EXECUTE INFERENCE untuk memprediksi kelas kemacetan (Lancar / Sedang / Padat). Catatan: klik pertama dapat memakan waktu 20–45 detik karena cold start Azure Functions.")
+    st.markdown("### // SIMULASI PREDIKSI KONDISI LALU LINTAS (AZURE FUNCTIONS)")
+    st.caption("Isi kondisi jalan di bawah ini (atau gunakan nilai bawaan), lalu klik PREDIKSI KONDISI LALU LINTAS. Klik pertama dapat memakan waktu 20–45 detik karena cold start server.")
     with st.form("ml_form"):
         c1, c2, c3 = st.columns(3)
-        avg_traffic_index_week_ago = c1.number_input("avg_traffic_index_week_ago", value=24.0)
-        avg_jams_count = c2.number_input("avg_jams_count", value=12.0)
-        avg_jams_delay = c3.number_input("avg_jams_delay", value=45.0)
+        avg_traffic_index_week_ago = c1.number_input("Indeks Kemacetan Minggu Lalu", value=24.0)
+        avg_jams_count = c2.number_input("Jumlah Titik Kemacetan", value=12.0)
+        avg_jams_delay = c3.number_input("Total Keterlambatan (detik)", value=45.0)
 
-        avg_mins_delay = c1.number_input("avg_mins_delay", value=1.5)
-        avg_travel_time_live = c2.number_input("avg_travel_time_live", value=18.0)
-        avg_travel_time_historic = c3.number_input("avg_travel_time_historic", value=14.0)
+        avg_mins_delay = c1.number_input("Rata-rata Keterlambatan (menit)", value=1.5)
+        avg_travel_time_live = c2.number_input("Waktu Tempuh Aktual (menit)", value=18.0)
+        avg_travel_time_historic = c3.number_input("Waktu Tempuh Normal (menit)", value=14.0)
 
-        total_observations = c1.number_input("total_observations", value=100)
-        lag_1 = c2.number_input("lag_1", value=25.0)
-        lag_2 = c3.number_input("lag_2", value=23.0)
+        total_observations = c1.number_input("Jumlah Sampel Observasi", value=100)
+        lag_1 = c2.number_input("Indeks Macet 1 Jam Lalu", value=25.0)
+        lag_2 = c3.number_input("Indeks Macet 2 Jam Lalu", value=23.0)
 
-        lag_3 = c1.number_input("lag_3", value=22.0)
-        hour = c2.number_input("hour (0-23)", min_value=0, max_value=23, value=17)
-        day_of_week = c3.number_input("day_of_week (0-6)", min_value=0, max_value=6, value=2)
+        lag_3 = c1.number_input("Indeks Macet 3 Jam Lalu", value=22.0)
+        hour = c2.number_input("Jam Prediksi (00–23)", min_value=0, max_value=23, value=17)
+        day_of_week = c3.number_input("Hari (0=Senin .. 6=Minggu)", min_value=0, max_value=6, value=2)
 
-        submitted = st.form_submit_button("EXECUTE INFERENCE")
+        submitted = st.form_submit_button("PREDIKSI KONDISI LALU LINTAS")
     if submitted:
         payload = {
             "avg_traffic_index_week_ago": avg_traffic_index_week_ago,

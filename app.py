@@ -52,14 +52,29 @@ st.markdown(
     }
     .stTabs [data-baseweb="tab"] {
         background-color: #080d16;
-        color: #94a3b8;
+        color: #E2E8F0 !important;
         border: 1px solid #554B41;
         font-family: 'Share Tech Mono', monospace;
+    }
+    .stTabs [data-baseweb="tab"] p {
+        color: #E2E8F0 !important;
     }
     .stTabs [aria-selected="true"] {
         background-color: #F3E600 !important;
         color: #000000 !important;
         font-weight: 700;
+    }
+    .stTabs [aria-selected="true"] p {
+        color: #000000 !important;
+    }
+    .stButton > button {
+        background-color: #080d16 !important;
+        color: #04DAF6 !important;
+        border: 1px solid #04DAF6 !important;
+        font-family: 'Share Tech Mono', monospace;
+    }
+    label, .stMarkdown p, [data-testid="stExpander"] summary {
+        color: #E2E8F0 !important;
     }
     </style>
     """,
@@ -299,13 +314,13 @@ with tab1:
 
 with tab2:
     if hour_col and city_col and idx_col:
-        top10_default = city_agg.sort_values(idx_col, ascending=False)[city_col].head(10).tolist()
+        top5_default = city_agg.sort_values(idx_col, ascending=False)[city_col].head(5).tolist()
         all_cities = sorted(df_raw[city_col].dropna().unique().tolist())
         f1, f2 = st.columns([3, 1])
-        sel_cities = f1.multiselect("PILIH KOTA (DEFAULT: TOP 10 TERMACET GLOBAL)", all_cities, default=top10_default)
+        sel_cities = f1.multiselect("PILIH KOTA (DEFAULT: TOP 5 TERMACET GLOBAL)", all_cities, default=top5_default)
         metric_h = f2.selectbox("METRIK HEATMAP", [c for c in [idx_col, jams_col, delay_col] if c], index=0)
 
-        dfh = df_raw[df_raw[city_col].isin(sel_cities)].copy() if sel_cities else df_raw[df_raw[city_col].isin(top10_default)].copy()
+        dfh = df_raw[df_raw[city_col].isin(sel_cities)].copy() if sel_cities else df_raw[df_raw[city_col].isin(top5_default)].copy()
         dfh["jam"] = dfh[hour_col].astype(int).map(lambda h: f"{h:02d}:00")
         dfh["rekomendasi_kebijakan"] = dfh[idx_col].apply(
             lambda v: "PADAT (>=28) // CONTRAFLOW & PEMBATASAN JAM SIBUK"
@@ -331,6 +346,7 @@ with tab2:
 
 with tab3:
     st.markdown("### // AZURE FUNCTIONS REAL-TIME CLASSIFIER")
+    st.caption("Cara pakai: isi 12 parameter fitur lalu lintas (atau gunakan nilai default), lalu klik EXECUTE INFERENCE untuk memprediksi kelas kemacetan (Lancar / Sedang / Padat). Catatan: klik pertama dapat memakan waktu 20–45 detik karena cold start Azure Functions.")
     with st.form("ml_form"):
         c1, c2, c3 = st.columns(3)
         avg_traffic_index_week_ago = c1.number_input("avg_traffic_index_week_ago", value=24.0)

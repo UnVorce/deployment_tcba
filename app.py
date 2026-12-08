@@ -13,7 +13,7 @@ from azure.identity import ClientSecretCredential, InteractiveBrowserCredential
 
 load_dotenv()
 
-st.set_page_config(page_title="NIGHT CITY // MOBILITY ANALYTICS", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="Smart Mobility Analytics — Kelompok 4", layout="wide", initial_sidebar_state="collapsed")
 
 # Cyberpunk 2077 HUD Styling
 st.markdown(

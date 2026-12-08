@@ -193,7 +193,7 @@ def load_gold_hourly(force_refresh: bool = False) -> pd.DataFrame:
 
 
 h1, h2 = st.columns([5, 1])
-h1.title("DASBOR PEMANTAUAN KEMACETAN GLOBAL")
+h1.title("DASHBOARD PEMANTAUAN KEMACETAN GLOBAL")
 h1.caption("Data diperbarui otomatis dari penyimpanan cloud grup | Disimpan sementara 1 jam agar hemat kuota")
 if h2.button("PERBARUI DATA", use_container_width=True):
     if os.path.exists(LOCAL_CACHE_PATH):

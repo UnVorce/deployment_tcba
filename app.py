@@ -219,6 +219,41 @@ idx_col = cols_lower.get("avg_traffic_index")
 jams_col = cols_lower.get("avg_jams_count")
 delay_col = cols_lower.get("avg_jams_delay")
 
+if country_col:
+    df_raw[country_col] = (
+        df_raw[country_col].astype(str).str.replace(r"[-_]+", " ", regex=True).str.strip().str.upper()
+    )
+if city_col:
+    df_raw[city_col] = (
+        df_raw[city_col].astype(str).str.replace(r"[-_]+", " ", regex=True).str.strip().str.upper()
+    )
+
+DISPLAY_LABELS = {
+    "Country": "Negara",
+    "City": "Kota",
+    "observation_hour": "Waktu Observasi",
+    "avg_traffic_index": "Skor Kemacetan",
+    "avg_jams_count": "Jumlah Titik Macet",
+    "avg_jams_delay": "Total Keterlambatan",
+    "avg_mins_delay": "Rata-rata Keterlambatan (Menit)",
+    "avg_index": "Skor Kemacetan",
+    "total_cities": "Jumlah Kota",
+    "jam": "Jam",
+    "rekomendasi_kebijakan": "Rekomendasi Kebijakan",
+}
+if country_col:
+    DISPLAY_LABELS[country_col] = "Negara"
+if city_col:
+    DISPLAY_LABELS[city_col] = "Kota"
+if hour_col:
+    DISPLAY_LABELS[hour_col] = "Waktu Observasi"
+if idx_col:
+    DISPLAY_LABELS[idx_col] = "Skor Kemacetan"
+if jams_col:
+    DISPLAY_LABELS[jams_col] = "Jumlah Titik Macet"
+if delay_col:
+    DISPLAY_LABELS[delay_col] = "Total Keterlambatan"
+
 tab1, tab2, tab3 = st.tabs(["Peta Global & Sebaran Kota", "Pola Jam Sibuk & Rekomendasi", "Simulasi Prediksi & Profil Kota"])
 
 with tab1:
@@ -252,6 +287,7 @@ with tab1:
             color="avg_index",
             hover_name=country_col,
             hover_data=["total_cities", "avg_index"],
+            labels=DISPLAY_LABELS,
             color_continuous_scale=["#04DAF6", "#F3E600", "#FF003C"],
             projection="natural earth",
             title="Peta Tingkat Kemacetan Dunia (60 Negara / 498 Kota)",
@@ -289,6 +325,7 @@ with tab1:
             orientation="h",
             color=idx_col,
             hover_data=[country_col] if country_col else None,
+            labels=DISPLAY_LABELS,
             color_continuous_scale=["#04DAF6", "#F3E600", "#FF003C"],
             title="15 Kota Paling Macet di Dunia",
         )
@@ -303,6 +340,7 @@ with tab1:
                 color=delay_col if delay_col else idx_col,
                 hover_name=city_col,
                 hover_data=[country_col] if country_col else None,
+                labels=DISPLAY_LABELS,
                 color_continuous_scale=["#04DAF6", "#F3E600", "#FF003C"],
                 title="Hubungan Jumlah Titik Macet vs Skor Kemacetan",
             )
@@ -310,7 +348,8 @@ with tab1:
             col_b.plotly_chart(fig_scat, use_container_width=True)
 
     st.subheader("Daftar Lengkap Kota & Skor Kemacetan")
-    st.dataframe(city_agg.sort_values(idx_col, ascending=False) if idx_col else city_agg, use_container_width=True, height=340)
+    df_city_display = city_agg.sort_values(idx_col, ascending=False) if idx_col else city_agg
+    st.dataframe(df_city_display.rename(columns=DISPLAY_LABELS), use_container_width=True, height=340)
 
 with tab2:
     if hour_col and city_col and idx_col:
@@ -318,7 +357,12 @@ with tab2:
         all_cities = sorted(df_raw[city_col].dropna().unique().tolist())
         f1, f2 = st.columns([3, 1])
         sel_cities = f1.multiselect("Pilih Kota (Default: 5 Kota Paling Macet)", all_cities, default=top5_default)
-        metric_h = f2.selectbox("Pilih Ukuran", [c for c in [idx_col, jams_col, delay_col] if c], index=0)
+        metric_h = f2.selectbox(
+            "Pilih Ukuran",
+            [c for c in [idx_col, jams_col, delay_col] if c],
+            index=0,
+            format_func=lambda c: DISPLAY_LABELS.get(c, c.replace("_", " ").title()),
+        )
 
         dfh = df_raw[df_raw[city_col].isin(sel_cities)].copy() if sel_cities else df_raw[df_raw[city_col].isin(top5_default)].copy()
         hr_series = pd.to_numeric(dfh[hour_col], errors="coerce")
@@ -334,6 +378,7 @@ with tab2:
         pivot = dfh.pivot_table(index="jam", columns=city_col, values=metric_h, aggfunc="mean").sort_index()
         fig_h = px.imshow(
             pivot,
+            labels=dict(x="Kota", y="Jam", color=DISPLAY_LABELS.get(metric_h, metric_h)),
             color_continuous_scale=["#04DAF6", "#F3E600", "#FF003C"],
             aspect="auto",
             text_auto=".1f",
@@ -343,7 +388,7 @@ with tab2:
         st.plotly_chart(fig_h, use_container_width=True)
 
         st.subheader("Tabel Analisis & Rekomendasi Penanganan Lalu Lintas")
-        st.dataframe(dfh.sort_values(metric_h, ascending=False), use_container_width=True, height=340)
+        st.dataframe(dfh.sort_values(metric_h, ascending=False).rename(columns=DISPLAY_LABELS), use_container_width=True, height=340)
     else:
         st.info("Data jam per kota tidak tersedia.")
 
@@ -402,8 +447,12 @@ with tab3:
                 res_km = f_km.result() if not f_km.exception() else {"error": str(f_km.exception())}
 
         r1, r2, r3 = st.columns(3)
-        cls_val = res_cls.get("prediction") or res_cls.get("predicted_class") or res_cls.get("class") or "-"
-        reg_val = res_reg.get("prediction") or res_reg.get("predicted_traffic_index") or res_reg.get("value")
+        cls_val = res_cls.get("traffic_status") or res_cls.get("prediction") or res_cls.get("predicted_class") or res_cls.get("class") or "-"
+        reg_val = (
+            res_reg.get("traffic_index_next_observation")
+            if "traffic_index_next_observation" in res_reg
+            else (res_reg.get("prediction") or res_reg.get("predicted_traffic_index") or res_reg.get("value"))
+        )
         km_val = res_km.get("cluster") if "cluster" in res_km else res_km.get("prediction", "-")
 
         r1.metric("Prediksi Status Kondisi (Classifier)", str(cls_val))

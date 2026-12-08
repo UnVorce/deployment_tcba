@@ -193,9 +193,9 @@ def load_gold_hourly(force_refresh: bool = False) -> pd.DataFrame:
 
 
 h1, h2 = st.columns([5, 1])
-h1.title("SMART MOBILITY // GLOBAL GOLD TELEMETRY HUD")
-h1.caption("SOURCE: ADLS GEN2 (lakehouse/gold/traffic_city) | 499 CITIES × 60 COUNTRIES | CACHE TTL: 3600s")
-if h2.button("FORCE SYNC GOLD", use_container_width=True):
+h1.title("DASBOR PEMANTAUAN KEMACETAN GLOBAL")
+h1.caption("Data diperbarui otomatis dari penyimpanan cloud grup | Disimpan sementara 1 jam agar hemat kuota")
+if h2.button("PERBARUI DATA", use_container_width=True):
     if os.path.exists(LOCAL_CACHE_PATH):
         os.remove(LOCAL_CACHE_PATH)
     load_gold_hourly.clear()
@@ -219,13 +219,13 @@ idx_col = cols_lower.get("avg_traffic_index")
 jams_col = cols_lower.get("avg_jams_count")
 delay_col = cols_lower.get("avg_jams_delay")
 
-tab1, tab2, tab3 = st.tabs(["GLOBAL MAP & 499 CITIES (GOLD)", "24H HEATMAP & POLICY", "LIVE ML INFERENCE"])
+tab1, tab2, tab3 = st.tabs(["Peta Global & Sebaran Kota", "Pola Jam Sibuk & Rekomendasi", "Simulasi Prediksi & Profil Kota"])
 
 with tab1:
     if country_col:
         countries = sorted(df_raw[country_col].dropna().unique().tolist())
-        with st.expander(f"FILTER NEGARA ({len(countries)} COUNTRIES)"):
-            sel_countries = st.multiselect("PILIH NEGARA", countries, default=countries)
+        with st.expander(f"Filter Negara ({len(countries)} Negara)"):
+            sel_countries = st.multiselect("Pilih Negara", countries, default=countries)
         dfc = df_raw[df_raw[country_col].isin(sel_countries)].copy() if sel_countries else df_raw.copy()
     else:
         dfc = df_raw.copy()
@@ -235,10 +235,10 @@ with tab1:
     city_agg = dfc.groupby(group_cols, as_index=False)[num_cols].mean()
 
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("TOTAL CITIES", f"{city_agg[city_col].nunique() if city_col else len(city_agg)}")
-    c2.metric("TOTAL COUNTRIES", f"{city_agg[country_col].nunique() if country_col else '-'}")
-    c3.metric("AVG TRAFFIC INDEX", f"{city_agg[idx_col].mean():.2f}" if idx_col else "-")
-    c4.metric("AVG JAMS COUNT", f"{city_agg[jams_col].mean():.1f}" if jams_col else "-")
+    c1.metric("Total Kota Terpantau", f"{city_agg[city_col].nunique() if city_col else len(city_agg)}")
+    c2.metric("Total Negara", f"{city_agg[country_col].nunique() if country_col else '-'}")
+    c3.metric("Rata-rata Skor Macet", f"{city_agg[idx_col].mean():.2f}" if idx_col else "-")
+    c4.metric("Rata-rata Titik Macet", f"{city_agg[jams_col].mean():.1f}" if jams_col else "-")
 
     if country_col and idx_col:
         country_agg = city_agg.groupby(country_col, as_index=False).agg(
@@ -254,7 +254,7 @@ with tab1:
             hover_data=["total_cities", "avg_index"],
             color_continuous_scale=["#04DAF6", "#F3E600", "#FF003C"],
             projection="natural earth",
-            title="GLOBAL CYBERPUNK TRAFFIC MAP (60 COUNTRIES / 499 CITIES)",
+            title="Peta Tingkat Kemacetan Dunia (60 Negara / 498 Kota)",
         )
         fig_map.update_geos(
             scope="world",
@@ -290,7 +290,7 @@ with tab1:
             color=idx_col,
             hover_data=[country_col] if country_col else None,
             color_continuous_scale=["#04DAF6", "#F3E600", "#FF003C"],
-            title="TOP 15 HIGHEST CONGESTION CITIES (GLOBAL)",
+            title="15 Kota Paling Macet di Dunia",
         )
         fig_bar.update_layout(template="plotly_dark", paper_bgcolor="#00060E", plot_bgcolor="#080d16", yaxis=dict(autorange="reversed"), height=420)
         col_a.plotly_chart(fig_bar, use_container_width=True)
@@ -304,12 +304,12 @@ with tab1:
                 hover_name=city_col,
                 hover_data=[country_col] if country_col else None,
                 color_continuous_scale=["#04DAF6", "#F3E600", "#FF003C"],
-                title="CORRELATION: AVG JAMS COUNT VS AVG TRAFFIC INDEX (499 CITIES)",
+                title="Hubungan Jumlah Titik Macet vs Skor Kemacetan",
             )
             fig_scat.update_layout(template="plotly_dark", paper_bgcolor="#00060E", plot_bgcolor="#080d16", height=420)
             col_b.plotly_chart(fig_scat, use_container_width=True)
 
-    st.subheader("GLOBAL GOLD CITIES TABLE (499 CITIES)")
+    st.subheader("Daftar Lengkap Kota & Skor Kemacetan")
     st.dataframe(city_agg.sort_values(idx_col, ascending=False) if idx_col else city_agg, use_container_width=True, height=340)
 
 with tab2:
@@ -317,8 +317,8 @@ with tab2:
         top5_default = city_agg.sort_values(idx_col, ascending=False)[city_col].head(5).tolist()
         all_cities = sorted(df_raw[city_col].dropna().unique().tolist())
         f1, f2 = st.columns([3, 1])
-        sel_cities = f1.multiselect("PILIH KOTA (DEFAULT: TOP 5 TERMACET GLOBAL)", all_cities, default=top5_default)
-        metric_h = f2.selectbox("METRIK HEATMAP", [c for c in [idx_col, jams_col, delay_col] if c], index=0)
+        sel_cities = f1.multiselect("Pilih Kota (Default: 5 Kota Paling Macet)", all_cities, default=top5_default)
+        metric_h = f2.selectbox("Pilih Ukuran", [c for c in [idx_col, jams_col, delay_col] if c], index=0)
 
         dfh = df_raw[df_raw[city_col].isin(sel_cities)].copy() if sel_cities else df_raw[df_raw[city_col].isin(top5_default)].copy()
         hr_series = pd.to_numeric(dfh[hour_col], errors="coerce")
@@ -326,9 +326,9 @@ with tab2:
             hr_series = pd.to_datetime(hr_series, unit="ms", errors="coerce").dt.hour
         dfh["jam"] = hr_series.fillna(0).astype(int).map(lambda h: f"{h:02d}:00")
         dfh["rekomendasi_kebijakan"] = dfh[idx_col].apply(
-            lambda v: "PADAT (>=28) // CONTRAFLOW & PEMBATASAN JAM SIBUK"
+            lambda v: "PADAT (>=28) // Contraflow & Pembatasan Jam Sibuk"
             if v >= 28
-            else ("SEDANG (8-28) // OPTIMASI SINYAL ATCS & RUTE ALTERNATIF" if v >= 8 else "LANCAR (<8) // PEMANTAUAN BERKALA")
+            else ("SEDANG (8-28) // Optimasi Lampu Merah & Rute Alternatif" if v >= 8 else "LANCAR (<8) // Pemantauan Berkala")
         )
 
         pivot = dfh.pivot_table(index="jam", columns=city_col, values=metric_h, aggfunc="mean").sort_index()
@@ -337,41 +337,44 @@ with tab2:
             color_continuous_scale=["#04DAF6", "#F3E600", "#FF003C"],
             aspect="auto",
             text_auto=".1f",
-            title=f"24-HOUR TEMPORAL HEATMAP ({metric_h.upper()})",
+            title="Pola Kemacetan 24 Jam per Kota",
         )
         fig_h.update_layout(template="plotly_dark", paper_bgcolor="#00060E", plot_bgcolor="#00060E", height=560)
         st.plotly_chart(fig_h, use_container_width=True)
 
-        st.subheader("ANALYTICAL TABLE & AUTOMATED POLICY MATRIX")
+        st.subheader("Tabel Analisis & Rekomendasi Penanganan Lalu Lintas")
         st.dataframe(dfh.sort_values(metric_h, ascending=False), use_container_width=True, height=340)
     else:
-        st.info("Kolom `observation_hour` tidak tersedia pada dataset ini.")
+        st.info("Data jam per kota tidak tersedia.")
 
 with tab3:
-    st.markdown("### // SIMULASI PREDIKSI KONDISI LALU LINTAS (AZURE FUNCTIONS)")
-    st.caption("Isi kondisi jalan di bawah ini (atau gunakan nilai bawaan), lalu klik PREDIKSI KONDISI LALU LINTAS. Klik pertama dapat memakan waktu 20–45 detik karena cold start server.")
+    st.markdown("### Simulasi Prediksi Kemacetan & Profil Kota")
+    st.caption("Masukkan kondisi jalan di bawah ini (atau langsung gunakan angka bawaan), lalu klik tombol untuk melihat hasil prediksi kategori, perkiraan skor kemacetan, dan kelompok profil kota. Klik pertama dapat memakan waktu 20–45 detik karena server baru aktif.")
     with st.form("ml_form"):
         c1, c2, c3 = st.columns(3)
-        avg_traffic_index_week_ago = c1.number_input("Indeks Kemacetan Minggu Lalu", value=24.0)
-        avg_jams_count = c2.number_input("Jumlah Titik Kemacetan", value=12.0)
-        avg_jams_delay = c3.number_input("Total Keterlambatan (detik)", value=45.0)
+        avg_traffic_index = c1.number_input("Skor Kemacetan Saat Ini", value=25.0)
+        avg_traffic_index_week_ago = c2.number_input("Skor Kemacetan Minggu Lalu", value=24.0)
+        avg_jams_count = c3.number_input("Jumlah Titik Kemacetan", value=12.0)
 
-        avg_mins_delay = c1.number_input("Rata-rata Keterlambatan (menit)", value=1.5)
-        avg_travel_time_live = c2.number_input("Waktu Tempuh Aktual (menit)", value=18.0)
-        avg_travel_time_historic = c3.number_input("Waktu Tempuh Normal (menit)", value=14.0)
+        avg_jams_delay = c1.number_input("Total Keterlambatan (detik)", value=45.0)
+        avg_mins_delay = c2.number_input("Rata-rata Keterlambatan (menit)", value=1.5)
+        avg_travel_time_live = c3.number_input("Waktu Tempuh Aktual (menit)", value=18.0)
 
-        total_observations = c1.number_input("Jumlah Sampel Observasi", value=100)
-        lag_1 = c2.number_input("Indeks Macet 1 Jam Lalu", value=25.0)
-        lag_2 = c3.number_input("Indeks Macet 2 Jam Lalu", value=23.0)
+        avg_travel_time_historic = c1.number_input("Waktu Tempuh Normal (menit)", value=14.0)
+        total_observations = c2.number_input("Jumlah Sampel Pantauan", value=100)
+        lag_1 = c3.number_input("Skor Macet 1 Jam Lalu", value=25.0)
 
-        lag_3 = c1.number_input("Indeks Macet 3 Jam Lalu", value=22.0)
-        hour = c2.number_input("Jam Prediksi (00–23)", min_value=0, max_value=23, value=17)
-        day_of_week = c3.number_input("Hari (0=Senin .. 6=Minggu)", min_value=0, max_value=6, value=2)
+        lag_2 = c1.number_input("Skor Macet 2 Jam Lalu", value=23.0)
+        lag_3 = c2.number_input("Skor Macet 3 Jam Lalu", value=22.0)
+        hour = c3.number_input("Jam Prediksi (00–23)", min_value=0, max_value=23, value=17)
+        day_of_week = c1.number_input("Hari (0=Senin .. 6=Minggu)", min_value=0, max_value=6, value=2)
 
-        submitted = st.form_submit_button("PREDIKSI KONDISI LALU LINTAS")
+        submitted = st.form_submit_button("JALANKAN SIMULASI PREDIKSI")
     if submitted:
         payload = {
+            "avg_traffic_index": avg_traffic_index,
             "avg_traffic_index_week_ago": avg_traffic_index_week_ago,
+            "avg_traffic_index_change": round(avg_traffic_index - avg_traffic_index_week_ago, 2),
             "avg_jams_count": avg_jams_count,
             "avg_jams_delay": avg_jams_delay,
             "avg_mins_delay": avg_mins_delay,
@@ -384,8 +387,30 @@ with tab3:
             "hour": hour,
             "day_of_week": day_of_week,
         }
-        try:
-            r = requests.post(f"{ML_API_BASE}/predict/classifier", json=payload, timeout=60)
-            st.json(r.json())
-        except Exception as err:
-            st.error(f"API Error: {err}")
+
+        def _call_api(endpoint: str):
+            res = requests.post(f"{ML_API_BASE}/{endpoint}", json=payload, timeout=90)
+            return res.json()
+
+        with st.spinner("Menghubungi 3 model prediksi di server cloud..."):
+            with ThreadPoolExecutor(max_workers=3) as pool:
+                f_cls = pool.submit(_call_api, "predict/classifier")
+                f_reg = pool.submit(_call_api, "predict/regressor")
+                f_km = pool.submit(_call_api, "predict/kmeans")
+                res_cls = f_cls.result() if not f_cls.exception() else {"error": str(f_cls.exception())}
+                res_reg = f_reg.result() if not f_reg.exception() else {"error": str(f_reg.exception())}
+                res_km = f_km.result() if not f_km.exception() else {"error": str(f_km.exception())}
+
+        r1, r2, r3 = st.columns(3)
+        cls_val = res_cls.get("prediction") or res_cls.get("predicted_class") or res_cls.get("class") or "-"
+        reg_val = res_reg.get("prediction") or res_reg.get("predicted_traffic_index") or res_reg.get("value")
+        km_val = res_km.get("cluster") if "cluster" in res_km else res_km.get("prediction", "-")
+
+        r1.metric("Prediksi Status Kondisi (Classifier)", str(cls_val))
+        r2.metric("Perkiraan Skor Berikutnya (Regressor)", f"{reg_val:.2f}" if isinstance(reg_val, (int, float)) else str(reg_val or "-"))
+        r3.metric("Kelompok Profil Kota (K-Means)", f"Cluster {km_val}" if km_val != "-" else "-")
+
+        with st.expander("Lihat Detail Respons Server (Untuk Verifikasi Teknis)"):
+            st.write("Classifier:", res_cls)
+            st.write("Regressor:", res_reg)
+            st.write("K-Means:", res_km)
